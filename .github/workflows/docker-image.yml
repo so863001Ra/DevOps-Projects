@@ -1,0 +1,34 @@
+
+name: Docker Build and Run
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker Image
+        run: |
+          docker build \
+            -t hello-world:latest \
+            -f DevOps-Projects/DevOps-Project-05/hello-world/Dockerfile \
+            DevOps-Projects/DevOps-Project-05/hello-world
+
+      - name: Run Docker Container
+        run: |
+          docker run --name hello-world-container hello-world:latest
+
+      - name: Verify Container
+        run: |
+          docker ps -a
+
