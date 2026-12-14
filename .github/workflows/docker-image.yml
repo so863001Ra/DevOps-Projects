@@ -1,80 +1,72 @@
-name: Docker Build
+
+name: Docker Local CI
 
 on:
   push:
-    branches: [ master ]
+    branches: [master]
     paths:
       - 'DevOps-Project-05/hello-world/**'
+
   pull_request:
-    branches: [ master ]
+    branches: [master]
     paths:
       - 'DevOps-Project-05/hello-world/**'
+
   workflow_dispatch:
 
 jobs:
-  build:
+  docker-build-test:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Checkout source code
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Docker Buildx
+      # 2. Setup Docker Buildx
+      - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build Docker image
+      # 3. Build Docker image locally
+      - name: Build Docker Image
         uses: docker/build-push-action@v6
         with:
           context: ./DevOps-Project-05/hello-world
           file: ./DevOps-Project-05/hello-world/Dockerfile
+          load: true
           push: false
-          tags: hello-world:${{ github.sha }}
-           # 3. Prepare Docker Environment
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+          tags: devops-project:latest
 
-      - name: Docker setup
-        uses: docker/login-action@v3
-        with: 
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # 4. Run Docker container
+      - name: Run Docker Container
+        run: |
+          docker run -d \
+            --name myapp \
+            -p 8080:8080 \
+            devops-project:latest
 
-      # 4. Run the Docker build using the correct context folder
-      - name: Build and Push Docker Image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./DevOps-Project-05
-          file: ./DevOps-Project-05/hello-world/Dockerfile
-          push: true
-          tags: srajput2403/devops-project:latest
+      # 5. Check application health
+      - name: Test Application
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://localhost:8080/; then
+              echo "Application is running successfully!"
+              exit 0
+            fi
+            sleep 5
+          done
 
+          echo "Application failed to start"
+          docker logs myapp
+          exit 1
 
-      # 3. Log in to Docker Hub using your verified variable and secret
-      - name: Docker setup
-        uses: docker/login-action@v3
-        with: 
-          username: ${{ vars.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # 6. Display running containers
+      - name: Check Docker Container
+        run: docker ps
 
-      # 4. Build and Push the image
-      - name: Build and Push Docker Image
-        uses: docker/build-push-action@v6
-        with:
-          context: ./DevOps-Project-05
-          file: ./DevOps-Project-05/hello-world/Dockerfile
-          push: true
-          tags: srajput2403/devops-project:latest
-      - name: Deploy to EC2
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ec2-user
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            docker pull srajput2403/devops-project:latest
-            docker stop myapp || true
-            docker rm myapp || true
-            docker run -d --name myapp -p 80:8080 --restart unless-stopped srajput2403/devops-project:latest
-          
-
-    
+      # 7. Cleanup
+      - name: Stop Container
+        if: always()
+        run: |
+          docker stop myapp || true
+          docker rm myapp || true
