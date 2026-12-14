@@ -22,6 +22,10 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      # Enable ARM64 emulation
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -32,14 +36,15 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # Build specifically for Apple Silicon
       - name: Build and Push Docker Image
         uses: docker/build-push-action@v6
         with:
           context: ./DevOps-Project-05/hello-world
           file: ./DevOps-Project-05/hello-world/Dockerfile
+          platforms: linux/arm64
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
             taur12/devops-project:latest
             taur12/devops-project:${{ github.sha }}
-
 
