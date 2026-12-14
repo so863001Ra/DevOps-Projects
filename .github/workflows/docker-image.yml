@@ -29,5 +29,52 @@ jobs:
           file: ./DevOps-Project-05/hello-world/Dockerfile
           push: false
           tags: hello-world:${{ github.sha }}
+           # 3. Prepare Docker Environment
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Docker setup
+        uses: docker/login-action@v3
+        with: 
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # 4. Run the Docker build using the correct context folder
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./DevOps-Project-05
+          file: ./DevOps-Project-05/hello-world/Dockerfile
+          push: true
+          tags: srajput2403/devops-project:latest
+
+
+      # 3. Log in to Docker Hub using your verified variable and secret
+      - name: Docker setup
+        uses: docker/login-action@v3
+        with: 
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # 4. Build and Push the image
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./DevOps-Project-05
+          file: ./DevOps-Project-05/hello-world/Dockerfile
+          push: true
+          tags: srajput2403/devops-project:latest
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            docker pull srajput2403/devops-project:latest
+            docker stop myapp || true
+            docker rm myapp || true
+            docker run -d --name myapp -p 80:8080 --restart unless-stopped srajput2403/devops-project:latest
+          
 
     
